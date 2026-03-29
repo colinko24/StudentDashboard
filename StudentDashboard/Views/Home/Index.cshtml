@@ -1,0 +1,60 @@
+﻿@model StudentDashboard.Models.CalendarViewModel
+
+@{
+    ViewData["Title"] = "Calendar";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a asp-action="Index" asp-route-year="@(Model.Month == 1 ? Model.Year - 1 : Model.Year)"
+       asp-route-month="@(Model.Month == 1 ? 12 : Model.Month - 1)"
+       class="btn btn-outline-secondary">&#8592; Prev</a>
+    <h4 class="mb-0">@Model.MonthName</h4>
+    <a asp-action="Index" asp-route-year="@(Model.Month == 12 ? Model.Year + 1 : Model.Year)"
+       asp-route-month="@(Model.Month == 12 ? 1 : Model.Month + 1)"
+       class="btn btn-outline-secondary">Next &#8594;</a>
+</div>
+
+<table class="table table-bordered" style="table-layout: fixed;">
+    <thead class="table-dark">
+        <tr>
+            @foreach (var day in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+            {
+                <th class="text-center">@day</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @{
+            int dayNum = 1;
+            int startOffset = Model.FirstDayOfWeek;
+        }
+        @while (dayNum <= Model.DaysInMonth)
+        {
+            <tr style="height: 100px; vertical-align: top;">
+                @for (int col = 0; col < 7; col++)
+                {
+                    if ((dayNum == 1 && col < startOffset) || dayNum > Model.DaysInMonth)
+                    {
+                        <td class="bg-light"></td>
+                    }
+                    else
+                    {
+                        var currentDay = dayNum;
+                        var dayItems = Model.Items.Where(i => i.Date.Day == currentDay).ToList();
+                        var isToday = Model.Year == DateTime.Today.Year && Model.Month == DateTime.Today.Month && currentDay == DateTime.Today.Day;
+                        <td class="p-1 @(isToday ? "table-warning" : "")">
+                            <div class="fw-bold mb-1 @(isToday ? "text-warning-emphasis" : "text-muted")" style="font-size: 0.85rem;">@currentDay</div>
+                            @foreach (var item in dayItems)
+                            {
+                                <div class="rounded px-1 mb-1 text-white" style="background-color: @item.CourseColor; font-size: 0.72rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">
+                                    @item.CourseName — @item.Title
+                                </div>
+                            }
+                        </td>
+                        dayNum++;
+                    }
+                }
+            </tr>
+        }
+    </tbody>
+</table>

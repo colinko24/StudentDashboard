@@ -1,0 +1,269 @@
+﻿@model StudentDashboard.Models.Course
+
+@{
+    ViewData["Title"] = Model.Name;
+    var gradeEntries = (List<StudentDashboard.Models.GradeEntry>)ViewBag.GradeEntries;
+    var upcomingAssignments = Model.Assignments.Where(a => a.Grade == null).ToList();
+    var upcomingAssessments = Model.Assessments.Where(a => a.Grade == null).ToList();
+
+    float earnedWeightedSum = gradeEntries.Sum(g => g.Grade * g.Weight / 100f);
+    float earnedWeight = gradeEntries.Sum(g => g.Weight);
+    float upcomingWeight = upcomingAssignments.Sum(a => a.Weight) + upcomingAssessments.Sum(a => a.Weight);
+    float totalWeight = earnedWeight + upcomingWeight;
+    float gradeToDate = totalWeight > 0 ? earnedWeightedSum / totalWeight * 100f : 0f;
+}
+
+<h2>@Model.Name <small class="text-muted fs-6">@Model.Code</small></h2>
+<p class="text-muted">@Model.Professor &nbsp;|&nbsp; @Model.Term</p>
+
+<ul class="nav nav-tabs mb-4" id="courseTabs">
+    <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="tab" href="#tasks">Tasks</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#grades">Grades</a>
+    </li>
+</ul>
+
+<div class="tab-content">
+
+    <!-- TASKS TAB -->
+    <div class="tab-pane fade show active" id="tasks">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4>Assignments</h4>
+            <a asp-controller="Assignments" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-sm btn-primary">+ Add Assignment</a>
+        </div>
+
+        @if (!Model.Assignments.Any())
+        {
+            <p class="text-muted">No assignments yet.</p>
+        }
+        else
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Due Date</th>
+                        <th>Weight</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Assignments.OrderBy(a => a.DueDate))
+                    {
+                        <tr>
+                            <td>@a.Title</td>
+                            <td>@a.DueDate.ToString("MMM d, yyyy")</td>
+                            <td>@a.Weight%</td>
+                            <td>@a.Status</td>
+                            <td>
+                                <a asp-controller="Assignments" asp-action="Edit" asp-route-id="@a.Id">Edit</a> |
+                                <a asp-controller="Assignments" asp-action="Delete" asp-route-id="@a.Id">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <hr />
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4>Assessments</h4>
+            <a asp-controller="Assessments" asp-action="Create" asp-route-courseId="@Model.Id" class="btn btn-sm btn-primary">+ Add Assessment</a>
+        </div>
+
+        @if (!Model.Assessments.Any())
+        {
+            <p class="text-muted">No assessments yet.</p>
+        }
+        else
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Date</th>
+                        <th>Weight</th>
+                        <th>Type</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Assessments.OrderBy(a => a.Date))
+                    {
+                        <tr>
+                            <td>@a.Title</td>
+                            <td>@a.Date.ToString("MMM d, yyyy")</td>
+                            <td>@a.Weight%</td>
+                            <td>@a.Type</td>
+                            <td>
+                                <a asp-controller="Assessments" asp-action="Edit" asp-route-id="@a.Id">Edit</a> |
+                                <a asp-controller="Assessments" asp-action="Delete" asp-route-id="@a.Id">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <!-- GRADES TAB -->
+    <div class="tab-pane fade" id="grades">
+
+        <!-- SUMMARY CARD -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col">
+                        <div class="fs-4 fw-bold">@earnedWeightedSum.ToString("F1")%</div>
+                        <div class="text-muted small">Weighted Score</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-4 fw-bold">@earnedWeight.ToString("F0")%</div>
+                        <div class="text-muted small">Weight Completed</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-4 fw-bold">@gradeToDate.ToString("F1")%</div>
+                        <div class="text-muted small">Grade So Far</div>
+                    </div>
+                    <div class="col">
+                        <div class="fs-4 fw-bold">@upcomingWeight.ToString("F0")%</div>
+                        <div class="text-muted small">Weight Remaining</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAST GRADES -->
+        <h5>Past Grades</h5>
+        @if (!gradeEntries.Any())
+        {
+            <p class="text-muted">No grades entered yet.</p>
+        }
+        else
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Weight</th>
+                        <th>Grade</th>
+                        <th>Contribution</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var g in gradeEntries)
+                    {
+                        <tr>
+                            <td>@g.Title</td>
+                            <td>@g.Weight%</td>
+                            <td>@g.Grade%</td>
+                            <td>@((g.Grade * g.Weight / 100f).ToString("F1"))%</td>
+                            <td>
+                                <a asp-controller="GradeEntries" asp-action="Delete" asp-route-id="@g.Id">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <form asp-controller="GradeEntries" asp-action="Create" method="post" class="row g-2 mb-4">
+            <input type="hidden" name="CourseId" value="@Model.Id" />
+            <div class="col-md-4">
+                <input type="text" name="Title" class="form-control" placeholder="Title (e.g. Midterm)" required />
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="Weight" class="form-control" placeholder="Weight %" step="0.1" min="0" max="100" required />
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="Grade" class="form-control" placeholder="Grade %" step="0.1" min="0" max="100" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Add</button>
+            </div>
+        </form>
+
+        <hr />
+
+        <!-- UPCOMING -->
+        <h5>Upcoming</h5>
+        @if (!upcomingAssignments.Any() && !upcomingAssessments.Any())
+        {
+            <p class="text-muted">No upcoming graded work.</p>
+        }
+        else
+        {
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Weight</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in upcomingAssignments.OrderBy(a => a.DueDate))
+                    {
+                        <tr>
+                            <td>@a.Title</td>
+                            <td>Assignment</td>
+                            <td>@a.DueDate.ToString("MMM d, yyyy")</td>
+                            <td>@a.Weight%</td>
+                        </tr>
+                    }
+                    @foreach (var a in upcomingAssessments.OrderBy(a => a.Date))
+                    {
+                        <tr>
+                            <td>@a.Title</td>
+                            <td>@a.Type</td>
+                            <td>@a.Date.ToString("MMM d, yyyy")</td>
+                            <td>@a.Weight%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <hr />
+
+        <!-- GRADE CALCULATOR -->
+        <h5>Grade Calculator</h5>
+        <p class="text-muted small">Enter your desired final grade to see what you need on remaining work.</p>
+        <div class="row g-2 align-items-center mb-2">
+            <div class="col-auto">
+                <input type="number" id="desiredGrade" class="form-control" placeholder="Desired %" min="0" max="100" step="0.1" style="width: 140px;" />
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-primary" onclick="calculateNeeded()">Calculate</button>
+            </div>
+        </div>
+        <div id="calcResult" class="mt-2 fs-5 fw-bold"></div>
+
+        <script>
+                    function calculateNeeded() {
+                        var desired = parseFloat(document.getElementById('desiredGrade').value);
+                        if (isNaN(desired)) { document.getElementById('calcResult').innerText = 'Enter a valid number.'; return; }
+                        var earnedWeightedSum = @earnedWeightedSum.ToString("F4", System.Globalization.CultureInfo.InvariantCulture);
+                        var upcomingWeight = @upcomingWeight.ToString("F4", System.Globalization.CultureInfo.InvariantCulture);
+                        if (upcomingWeight <= 0) { document.getElementById('calcResult').innerText = 'No upcoming work remaining.'; return; }
+                        var needed = (desired - earnedWeightedSum) / (upcomingWeight / 100.0);
+                        var msg = '';
+                        if (needed <= 0) msg = '✅ You have already achieved your desired grade!';
+                        else if (needed > 100) msg = '⚠️ A ' + desired + '% final grade is not achievable with remaining work.';
+                        else msg = '📝 You need an average of ' + needed.toFixed(1) + '% on remaining work (' + upcomingWeight.toFixed(0) + '% of grade).';
+                        document.getElementById('calcResult').innerText = msg;
+                    }
+        </script>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Index">← Back to Courses</a>
+</div>
